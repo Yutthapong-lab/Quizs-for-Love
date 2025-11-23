@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz for Love ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <style>
+        /* --- CSS เดิม --- */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #fecfef, #a18cd1);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            margin: 0; padding: 20px 15px; min-height: 100vh;
+            display: flex; align-items: flex-start; justify-content: center;
+            color: #444; overflow-x: hidden; overflow-y: auto; position: relative;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .container {
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px);
+            width: 100%; max-width: 480px; padding: 25px 20px;
+            border-radius: 24px; box-shadow: 0 15px 40px rgba(255, 105, 180, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            position: relative; margin-top: 20px; margin-bottom: 20px;
+            transition: all 0.8s; z-index: 10;
+        }
+        h1 { text-align: center; color: #ff6b81; margin-bottom: 10px; font-size: 24px; font-weight: 700; text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8); }
+        p.subtitle { text-align: center; color: #777; margin-bottom: 20px; font-size: 13px; }
+        .question-card { margin-bottom: 20px; }
+        .question-title { font-weight: 600; font-size: 16px; margin-bottom: 10px; color: #333; }
+        input[type="radio"] { display: none; }
+        .options-grid { display: grid; gap: 10px; }
+        .option-label {
+            display: block; padding: 12px 15px; background: white;
+            border: 2px solid #f0f0f0; border-radius: 12px; cursor: pointer;
+            transition: all 0.2s; font-size: 14px; color: #555;
+        }
+        .option-label:hover { border-color: #ffb7b2; transform: translateY(-2px); }
+        input[type="radio"]:checked + .option-label {
+            background: linear-gradient(45deg, #ff6b81, #ff9a9e);
+            color: white; border-color: transparent;
+            box-shadow: 0 5px 15px rgba(255, 107, 129, 0.3);
+            transform: translateY(-2px); font-weight: 600;
+        }
+        .submit-btn {
+            width: 100%; padding: 15px; background: linear-gradient(45deg, #ff6b81, #ffc3a0);
+            color: white; border: none; border-radius: 50px; font-size: 18px; font-weight: 700;
+            cursor: pointer; box-shadow: 0 8px 25px rgba(255, 107, 129, 0.4);
+            transition: all 0.3s; font-family: 'Prompt', sans-serif; margin-top: 15px;
+        }
+        .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(255, 107, 129, 0.5); }
+        
+        /* Modal & Popup */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(5px); z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all 0.5s ease; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-box {
+            background: white; padding: 30px 20px; width: 100%; max-width: 360px;
+            border-radius: 25px; text-align: center; transform: scale(0.8); opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2); position: relative; overflow: hidden;
+        }
+        .modal-overlay.active .modal-box { transform: scale(1); opacity: 1; }
+        #loveModal .modal-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #ff9a9e, #ff6b81); }
+        #prizeModal .modal-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #f6d365, #fda085); }
+        .big-icon { font-size: 60px; margin-bottom: 10px; display: inline-block; }
+        .heart-anim { animation: heartbeat 1.5s infinite; }
+        .prize-anim { animation: float 3s ease-in-out infinite; }
+        .modal-title { font-size: 24px; margin: 5px 0 10px 0; font-weight: 800; }
+        .text-love { color: #ff4757; }
+        .text-prize { color: #f39c12; }
+        .modal-desc { font-size: 15px; color: #666; margin-bottom: 20px; line-height: 1.4; }
+        .action-btn {
+            border: none; padding: 10px 20px; font-size: 16px; border-radius: 50px;
+            cursor: pointer; font-family: 'Prompt', sans-serif; transition: transform 0.2s;
+            color: white; width: 100%;
+        }
+        .btn-love { background: #ff4757; box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4); }
+        .btn-prize { background: linear-gradient(45deg, #f1c40f, #e67e22); box-shadow: 0 4px 15px rgba(241, 196, 15, 0.4); }
+
+        /* Final Screen */
+        #finalScene {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, #ffdde1 0%, #ee9ca7 100%);
+            z-index: 500; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 1.5s ease;
+        }
+        #finalScene.active { opacity: 1; pointer-events: auto; z-index: 2000; }
+        .final-content { text-align: center; z-index: 2002; animation: float 4s ease-in-out infinite; padding: 20px; }
+        .final-title {
+            font-size: 3rem; font-weight: 800; color: white;
+            text-shadow: 0 0 20px rgba(255, 105, 180, 0.8), 0 0 40px rgba(255, 20, 147, 0.4); margin: 0;
+        }
+        .final-subtitle { font-size: 1.5rem; color: white; margin-top: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.1); opacity: 0.9; }
+        .floating-hearts { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 2001; }
+        .bg-heart {
+            position: absolute; bottom: -100px; font-size: 20px; color: rgba(255, 255, 255, 0.6); animation: riseUp 10s linear infinite;
+        }
+        @keyframes riseUp { 0% { transform: translateY(0) scale(1); opacity: 0; } 10% { opacity: 0.8; } 100% { transform: translateY(-110vh) scale(1.5); opacity: 0; } }
+        @keyframes heartbeat { 0% { transform: scale(1); } 14% { transform: scale(1.2); } 28% { transform: scale(1); } 42% { transform: scale(1.2); } 70% { transform: scale(1); } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+    </style>
+</head>
+<body>
+
+<div id="finalScene">
+    <div class="floating-hearts" id="heartContainer"></div>
+    <div class="final-content">
+        <div style="font-size: 80px;">💑</div>
+        <h1 class="final-title">Mission Complete!</h1>
+        <p class="final-subtitle">ขอบคุณที่เป็นความสุขของเค้านะ ❤️<br>มากอดหน่อยสิพี่หมีอ้วน<br><small style="font-size: 12px; opacity: 0.7;">(ทำรายการสำเร็จแล้ว)</small></p>
+    </div>
+</div>
+
+<div class="modal-overlay" id="loveModal">
+    <div class="modal-box">
+        <div class="big-icon heart-anim">💖</div>
+        <h2 class="modal-title text-love">I Love You!</h2>
+        <p class="modal-desc">เค้ารักเธอที่สุดในโลกเลย<br>ขอบคุณที่ตอบถูกนะครับ</p>
+        <button class="action-btn btn-love" onclick="goToPrize()">เค้าก็รักเธอ 🥰 (คลิก)</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="prizeModal">
+    <div class="modal-box">
+        <div class="big-icon prize-anim">👔</div>
+        <h2 class="modal-title text-prize">เซอร์ไพรส์!!</h2>
+        <p class="modal-desc">รับไปเล๊ย <b>เสื้อสูท 1 ตัว</b><br>หล่อเท่แน่นอนครับคุณแฟน!</p>
+        <button class="action-btn btn-prize" onclick="triggerFinale()">ขอบคุณคร้าบ / รับรางวัล 🙏</button>
+    </div>
+</div>
+
+<div class="container" id="mainContainer">
+    <h1>ทายใจเนส ❤️</h1>
+    <p class="subtitle">ตอบถูกให้ครบ 9 ข้อ มีรางวัลใหญ่รอนะ...</p>
+    
+    <form id="quizForm">
+        <div class="question-card">
+            <div class="question-title">1. เนสเกิดเดือนไหน?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q1" value="wrong"><span class="option-label">มกราคม</span></label>
+                <label><input type="radio" name="q1" value="correct"><span class="option-label">กันยายน</span></label>
+                <label><input type="radio" name="q1" value="wrong"><span class="option-label">พฤศจิกายน</span></label>
+                <label><input type="radio" name="q1" value="wrong"><span class="option-label">กุมภาพันธ์</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">2. เนสกินเนื้อครั้งแรกที่ร้านชื่อว่าอะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q2" value="wrong"><span class="option-label">โมโม่ พาราไดซ์</span></label>
+                <label><input type="radio" name="q2" value="wrong"><span class="option-label">โคขุน คุณทอง</span></label>
+                <label><input type="radio" name="q2" value="correct"><span class="option-label">ฮาริส บุปเฟ่</span></label>
+                <label><input type="radio" name="q2" value="wrong"><span class="option-label">บาร์บีคิว พลาซ่า</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">3. สถานที่ที่เนสชอบไปเที่ยวมากที่สุด?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q3" value="correct"><span class="option-label">ทะเล 🌊</span></label>
+                <label><input type="radio" name="q3" value="wrong"><span class="option-label">ภูเขา ⛰️</span></label>
+                <label><input type="radio" name="q3" value="wrong"><span class="option-label">คาเฟ่ในสวน ☕</span></label>
+                <label><input type="radio" name="q3" value="wrong"><span class="option-label">ห้างสรรพสินค้า 🛍️</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">4. เนสเกิดที่จังหวัดอะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q4" value="wrong"><span class="option-label">นครศรีธรรมราช</span></label>
+                <label><input type="radio" name="q4" value="correct"><span class="option-label">สุราษฎร์ธานี</span></label>
+                <label><input type="radio" name="q4" value="wrong"><span class="option-label">ภูเก็ต</span></label>
+                <label><input type="radio" name="q4" value="wrong"><span class="option-label">กรุงเทพมหานคร</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">5. ผลไม้ที่เนสชอบกินมากที่สุดคืออะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q5" value="wrong"><span class="option-label">ทุเรียน</span></label>
+                <label><input type="radio" name="q5" value="wrong"><span class="option-label">แตงโม</span></label>
+                <label><input type="radio" name="q5" value="wrong"><span class="option-label">มะม่วง</span></label>
+                <label><input type="radio" name="q5" value="correct"><span class="option-label">ส้ม 🍊</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">6. สถานที่แรกที่ไปเที่ยวด้วยกันคือไหน?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q6" value="wrong"><span class="option-label">พัทยา</span></label>
+                <label><input type="radio" name="q6" value="correct"><span class="option-label">เขาใหญ่ ⛰️</span></label>
+                <label><input type="radio" name="q6" value="wrong"><span class="option-label">หัวหิน</span></label>
+                <label><input type="radio" name="q6" value="wrong"><span class="option-label">เชียงใหม่</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">7. ที่พักที่แรกที่ได้ไปนอนพักด้วยกัน ชื่อว่าอะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q7" value="wrong"><span class="option-label">ยู เขาใหญ่</span></label>
+                <label><input type="radio" name="q7" value="correct"><span class="option-label">รีคอล อีส้าน อีสาน คอนเซ็ปต์</span></label>
+                <label><input type="radio" name="q7" value="wrong"><span class="option-label">เทมส์ วัลลีย์</span></label>
+                <label><input type="radio" name="q7" value="wrong"><span class="option-label">ศาลา เขาใหญ่</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">8. ครั้งแรกที่เจอกัน อาร์มใส่เสื้อสีอะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q8" value="correct"><span class="option-label">สีเหลือง 💛</span></label>
+                <label><input type="radio" name="q8" value="wrong"><span class="option-label">สีขาว 🤍</span></label>
+                <label><input type="radio" name="q8" value="wrong"><span class="option-label">สีดำ 🖤</span></label>
+                <label><input type="radio" name="q8" value="wrong"><span class="option-label">สีน้ำเงิน 💙</span></label>
+            </div>
+        </div>
+        <div class="question-card">
+            <div class="question-title">9. ครั้งแรกที่อาร์มพาเนสไปกินข้าว กินเมนูอะไร?</div>
+            <div class="options-grid">
+                <label><input type="radio" name="q9" value="wrong"><span class="option-label">ข้าวมันไก่</span></label>
+                <label><input type="radio" name="q9" value="wrong"><span class="option-label">สเต็ก</span></label>
+                <label><input type="radio" name="q9" value="correct"><span class="option-label">ก๋วยเตี๋ยวไก่ 🍜</span></label>
+                <label><input type="radio" name="q9" value="wrong"><span class="option-label">ชาบู</span></label>
+            </div>
+        </div>
+
+        <button type="button" class="submit-btn" onclick="checkAnswers()">ส่งคำตอบ 💌</button>
+    </form>
+</div>
+
+<script>
+    // ================================================
+    // ตั้งค่า EmailJS (แก้ไขตรงนี้ให้ถูกต้องก่อนใช้งาน)
+    // ================================================
+    (function() {
+        // แทนที่ 'YOUR_PUBLIC_KEY' ด้วย Public Key ของคุณ
+        emailjs.init("WFd_WSKcho1-Z1MW5"); 
+    })();
+
+    // ================================================
+    // 🔒 ส่วนเช็คว่าเคยเล่นหรือยัง (ทำงานทันทีที่เปิดหน้าเว็บ)
+    // ================================================
+    window.onload = function() {
+        // เช็คว่าในเครื่องมีตราประทับว่า 'completed' หรือยัง
+        if (localStorage.getItem('nes_quiz_status') === 'completed') {
+            // ถ้ามีแล้ว ให้ซ่อนข้อสอบ
+            document.getElementById('mainContainer').style.display = 'none';
+            
+            // แล้วโชว์ฉากจบเลย
+            document.getElementById('finalScene').classList.add('active');
+            createFloatingHearts(); // เริ่มเอฟเฟกต์หัวใจ
+            startGentleSnow(); // เริ่มเอฟเฟกต์หิมะ
+        }
+    };
+
+    function sendNotificationEmail() {
+        // แทนที่ Service ID และ Template ID ของคุณ
+        const serviceID = "service_wzwbs49"; 
+        const templateID = "template_gh9pnst"; 
+
+        const params = {
+            to_email: "yutthapong.guide@gmail.com",
+            message: "คุณเขาทำแบบทดสอบเสร็จแล้ว และตอบถูกครบทุกข้อด้วย! (เตรียมตัวรับเสื้อสูทได้เล๊ยย)",
+            timestamp: new Date().toLocaleString()
+        };
+
+        emailjs.send(serviceID, templateID, params)
+            .then(res => console.log("Email Sent"))
+            .catch(err => console.error("Failed:", err));
+    }
+
+    // ================================================
+    // Logic ของ Quiz
+    // ================================================
+    function checkAnswers() {
+        const correctAnswers = ["correct", "correct", "correct", "correct", "correct", "correct", "correct", "correct", "correct"];
+        
+        const userAnswers = [
+            document.querySelector('input[name="q1"]:checked')?.value,
+            document.querySelector('input[name="q2"]:checked')?.value,
+            document.querySelector('input[name="q3"]:checked')?.value,
+            document.querySelector('input[name="q4"]:checked')?.value,
+            document.querySelector('input[name="q5"]:checked')?.value,
+            document.querySelector('input[name="q6"]:checked')?.value,
+            document.querySelector('input[name="q7"]:checked')?.value,
+            document.querySelector('input[name="q8"]:checked')?.value,
+            document.querySelector('input[name="q9"]:checked')?.value
+        ];
+
+        if (userAnswers.includes(undefined)) {
+            alert("⚠️ ตอบให้ครบทุกข้อก่อนนะครับคนดี");
+            return;
+        }
+
+        if (userAnswers.every((ans, index) => ans === correctAnswers[index])) {
+            // เมื่อตอบถูกหมด
+            // 1. บันทึกลงเครื่องว่า "เสร็จแล้วนะ" ห้ามทำอีก
+            localStorage.setItem('nes_quiz_status', 'completed');
+            
+            // 2. ส่งเมล และ แสดงรางวัล
+            sendNotificationEmail(); 
+            showLovePopup();
+        } else {
+            alert("ยังไม่ถูกทั้งหมดน๊า... ลองตอบใหม่อีกทีสิ 🥺");
+        }
+    }
+
+    function showLovePopup() {
+        document.getElementById('loveModal').classList.add('active');
+        fireConfetti('heart');
+    }
+
+    function goToPrize() {
+        document.getElementById('loveModal').classList.remove('active');
+        setTimeout(() => {
+            document.getElementById('prizeModal').classList.add('active');
+            fireConfetti('gold');
+        }, 300);
+    }
+
+    function triggerFinale() {
+        document.getElementById('prizeModal').classList.remove('active');
+        const container = document.getElementById('mainContainer');
+        container.style.transform = "scale(0.8) translateY(50px)";
+        container.style.opacity = "0";
+
+        setTimeout(() => {
+            document.getElementById('finalScene').classList.add('active');
+            createFloatingHearts();
+            startGentleSnow();
+        }, 500);
+    }
+
+    function createFloatingHearts() {
+        const container = document.getElementById('heartContainer');
+        const heartCount = 30; 
+        for(let i = 0; i < heartCount; i++) {
+            const heart = document.createElement('div');
+            heart.classList.add('bg-heart');
+            heart.innerHTML = Math.random() > 0.5 ? '💖' : '✨';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            heart.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            heart.style.animationDelay = Math.random() * 5 + 's';
+            container.appendChild(heart);
+        }
+    }
+
+    function startGentleSnow() {
+        var duration = 15 * 1000;
+        var animationEnd = Date.now() + duration;
+        var skew = 1;
+        (function frame() {
+            var timeLeft = animationEnd - Date.now();
+            if (timeLeft <= 0) return;
+            skew = Math.max(0.8, skew - 0.001);
+            confetti({
+                particleCount: 1, startVelocity: 0, ticks: 200,
+                origin: { x: Math.random(), y: (Math.random() * skew) - 0.2 },
+                colors: ['#ffffff', '#ff9a9e', '#ffdde1'], shapes: ['circle'],
+                gravity: 0.6, scalar: 0.8, drift: 0
+            });
+            requestAnimationFrame(frame);
+        }());
+    }
+
+    function fireConfetti(type) {
+        var defaults = { origin: { y: 0.7 }, zIndex: 2000 };
+        if (type === 'heart') {
+            confetti(Object.assign({}, defaults, {
+                spread: 360, particleCount: 60,
+                colors: ['#ff6b81', '#ff4757', '#ffffff'], shapes: ['circle']
+            }));
+        } else if (type === 'gold') {
+            confetti(Object.assign({}, defaults, {
+                spread: 360, particleCount: 80,
+                colors: ['#f1c40f', '#e67e22', '#3498db']
+            }));
+        }
+    }
+</script>
+
+</body>
+
+</html>
+
+
